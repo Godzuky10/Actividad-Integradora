@@ -1,0 +1,157 @@
+#include "raylib.h"
+#include "math.h"
+
+#define PI 3.14159265358979323846
+
+int main(void)
+{
+    // Inicialización de la ventana
+    const int screenWidth = 1200;
+    const int screenHeight = 700;
+    InitWindow(screenWidth, screenHeight, "Transformaciones Matematicas - Raylib");
+    SetTargetFPS(60);  // Limitar a 60 FPS (opcional)
+
+    // ============================================
+    // 1. Traslación (movimiento lineal horizontal)
+    // ============================================
+    Vector2 transPos = { 50.0f, 100.0f };
+    float transSpeed = 150.0f;  // píxeles por segundo
+
+    // ============================================
+    // 2. Rotación (cuadrado girando sobre su centro)
+    // ============================================
+    Vector2 rotCenter = { 250.0f, 200.0f };
+    float rotAngle = 0.0f;
+    float rotSpeed = 90.0f;     // grados por segundo
+
+    // ============================================
+    // 3. Rebote (pelota que rebota en los bordes)
+    // ============================================
+    Vector2 bouncePos = { 450.0f, 100.0f };
+    Vector2 bounceVel = { 120.0f, 80.0f };
+    float bounceRadius = 15.0f;
+
+    // ============================================
+    // 4. Movimiento senoidal
+    // ============================================
+    float sinTime = 0.0f;
+    Vector2 sinStart = { 250.0f, 500.0f };
+    float sinSpeedX = 80.0f;      // avance horizontal (px/s)
+    float sinAmplitude = 40.0f;    // amplitud vertical
+    float sinFreq = 2.5f;          // frecuencia (radianes por segundo)
+
+    // ============================================
+    // 5. Trayectoria parabólica (tiro)
+    // ============================================
+    float parabolaTime = 0.0f;
+    Vector2 parabolaStart = { 850.0f, 150.0f };
+    float v0x = 130.0f;            // velocidad horizontal (px/s)
+    float v0y = -180.0f;           // velocidad vertical inicial (px/s)
+    float gravity = 500.0f;        // gravedad (px/s²)
+    bool resetParabola = false;
+
+    // ============================================
+    // 6. Órbita circular
+    // ============================================
+    Vector2 orbitCenter = { 250.0f, 350.0f };
+    float orbitRadius = 60.0f;
+    float orbitAngle = 0.0f;
+    float orbitSpeed = 1.8f;        // radianes por segundo
+
+    // ============================================
+    // Bucle principal
+    // ============================================
+    while (!WindowShouldClose())
+    {
+        float dt = GetFrameTime();   // tiempo transcurrido desde el último fotograma
+
+        // --- Actualizaciones de cada transformación ---
+
+        // 1. Traslación: mover hacia la derecha, reiniciar al salir de la pantalla
+        transPos.x += transSpeed * dt;
+        if (transPos.x > screenWidth + 50) transPos.x = -50.0f;
+
+        // 2. Rotación: incrementar el ángulo
+        rotAngle += rotSpeed * dt;
+        if (rotAngle > 360.0f) rotAngle -= 360.0f;
+
+        // 3. Rebote: aplicar velocidad y detectar colisiones con bordes
+        bouncePos.x += bounceVel.x * dt;
+        bouncePos.y += bounceVel.y * dt;
+        if (bouncePos.x + bounceRadius >= screenWidth || bouncePos.x - bounceRadius <= 0)
+            bounceVel.x *= -1.0f;
+        if (bouncePos.y + bounceRadius >= screenHeight - 50 || bouncePos.y - bounceRadius <= 50)
+            bounceVel.y *= -1.0f;
+
+        // 4. Movimiento senoidal: tiempo acumulado, x lineal, y = seno
+        sinTime += dt;
+        float sinX = sinStart.x + sinSpeedX * sinTime;
+        float sinY = sinStart.y + sinAmplitude * sin(sinFreq * sinTime);
+
+        // 5. Trayectoria parabólica: ecuaciones de tiro
+        parabolaTime += dt;
+        float paraX = parabolaStart.x + v0x * parabolaTime;
+        float paraY = parabolaStart.y + v0y * parabolaTime + 0.5f * gravity * parabolaTime * parabolaTime;
+        // Reiniciar si sale de la pantalla (por abajo o por derecha)
+        if (paraY > screenHeight - 50 || paraX > screenWidth + 50)
+        {
+            parabolaTime = 0.0f;
+            paraX = parabolaStart.x;
+            paraY = parabolaStart.y;
+        }
+
+        // 6. Órbita: actualizar ángulo y calcular posición circular
+        orbitAngle += orbitSpeed * dt;
+        if (orbitAngle > 2*PI) orbitAngle -= 2*PI;
+        float orbitX = orbitCenter.x + orbitRadius * cos(orbitAngle);
+        float orbitY = orbitCenter.y + orbitRadius * sin(orbitAngle);
+
+        // --- Dibujo ---
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+
+        // Títulos de cada sección (líneas horizontales visuales)
+        DrawLine(0, 50, screenWidth, 50, DARKGRAY);
+        for (int i = 1; i <= 6; i++)
+        {
+            int xZone = (i-1) * (screenWidth/6) + (screenWidth/12);
+            DrawText(TextFormat("Transformacion %d", i), xZone - 40, 20, 20, DARKGRAY);
+        }
+
+        // 1. Traslación (círculo rojo)
+        DrawCircleV(transPos, 20.0f, RED);
+        DrawText("Traslacion", transPos.x - 40, transPos.y - 40, 15, RED);
+
+        // 2. Rotación (cuadrado azul, girando)
+        Rectangle rect = { rotCenter.x - 20, rotCenter.y - 20, 40, 40 };
+        DrawRectanglePro(rect, (Vector2){20, 20}, rotAngle, BLUE);
+        DrawText("Rotacion", rotCenter.x - 45, rotCenter.y - 65, 15, BLUE);
+
+        // 3. Rebote (círculo verde)
+        DrawCircleV(bouncePos, bounceRadius, GREEN);
+        DrawText("Rebote", bouncePos.x - 30, bouncePos.y - 35, 15, GREEN);
+
+        // 4. Movimiento senoidal (círculo naranja)
+        DrawCircle(sinX, sinY, 18.0f, ORANGE);
+        DrawText("Senoidal", sinX - 35, sinY - 35, 15, ORANGE);
+
+        // 5. Trayectoria (círculo violeta)
+        DrawCircle(paraX, paraY, 15.0f, VIOLET);
+        DrawText("Trayectoria", paraX - 40, paraY - 35, 15, VIOLET);
+
+        // 6. Órbita (círculo marrón) + trayectoria orbital punteada
+        DrawCircleLines(orbitCenter.x, orbitCenter.y, orbitRadius, DARKBROWN);
+        DrawCircle(orbitX, orbitY, 15.0f, MAROON);
+        DrawText("Orbita", orbitX - 25, orbitY - 35, 15, MAROON);
+
+        // Línea divisoria inferior para texto explicativo
+        DrawLine(0, screenHeight - 70, screenWidth, screenHeight - 70, DARKGRAY);
+        DrawText("Traslacion | Rotacion | Rebote | Senoidal | Parabolica | Orbita circular",
+                 20, screenHeight - 50, 20, DARKGRAY);
+
+        EndDrawing();
+    }
+
+    CloseWindow();
+    return 0;
+}
